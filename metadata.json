@@ -1,0 +1,6 @@
+{
+  "name": "CafeMaster",
+  "description": "Una PWA que encuentra las mejores cafeterías alrededor tuyo, funciona sin conexión y luce un estilo sofisticado en morado y negro.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
