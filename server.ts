@@ -581,7 +581,7 @@ async function createServer() {
     const distPath = path.resolve(__dirname, 'dist');
     const staticRoot = fs.existsSync(path.join(distPath, 'index.html')) ? distPath : __dirname;
     app.use(express.static(staticRoot));
-    app.get(['/app', '/app/*'], (_req, res) => {
+    app.get(['/app', '/app/', '/app/*', '/app.html'], (_req, res) => {
       res.sendFile(path.join(staticRoot, 'app.html'));
     });
     app.get('*', (_req, res) => {
@@ -596,7 +596,7 @@ async function createServer() {
 
     app.use(vite.middlewares);
 
-    app.get(['/app', '/app/*'], async (req, res, next) => {
+    app.get(['/app', '/app/', '/app/*', '/app.html'], async (req, res, next) => {
       try {
         const templatePath = path.resolve(__dirname, 'app.html');
         const rawHtml = fs.readFileSync(templatePath, 'utf-8');

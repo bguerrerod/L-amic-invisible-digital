@@ -8,6 +8,7 @@ type GuideMode = 'android' | 'ios' | 'desktop' | null;
 interface PWAInstallButtonProps {
   variant?: 'landing' | 'header';
   locale?: 'ca' | 'es';
+  theme?: 'cosmos' | 'app';
   appHref?: string;
   onLocate?: () => void;
   isLocating?: boolean;
@@ -66,6 +67,7 @@ const COPY = {
 export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   variant = 'header',
   locale = variant === 'landing' ? 'ca' : 'es',
+  theme = variant === 'landing' ? 'cosmos' : 'app',
   appHref = '/app',
   onLocate,
   isLocating = false,
@@ -75,6 +77,14 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   const [guideMode, setGuideMode] = useState<GuideMode>(null);
 
   const copy = COPY[locale];
+  const isCosmos = theme === 'cosmos';
+
+  const primaryBtnClass = isCosmos
+    ? 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#6c5ce7] bg-[#6c5ce7] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(0,0,0,0.3)] transition-all duration-150 ease-out hover:scale-[1.01] hover:bg-[#5b4bd6] hover:border-[#7d6ff0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a] whitespace-nowrap shrink-0 cursor-pointer'
+    : 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#6c5ce7] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#5b4bd6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a] whitespace-nowrap shrink-0 cursor-pointer';
+
+  const accentIconColor = isCosmos ? 'text-[#a29bfe]' : 'text-[#6c5ce7]';
+  const focusRingClass = 'focus-visible:ring-[#6c5ce7]';
 
   useEffect(() => {
     if (!guideMode) return;
@@ -86,7 +96,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   }, [guideMode]);
 
   const targetUrl = useMemo(() => {
-    if (typeof window === 'undefined') return 'https://cafemaster.app/app';
+    if (typeof window === 'undefined') return 'https://amic-invisible-joel.vercel.app/app';
     return new URL(appHref, window.location.origin).toString();
   }, [appHref]);
 
@@ -114,14 +124,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
     }
   };
 
-  // Already installed / standalone mode
   if (isInstalled) {
     if (variant === 'landing') {
       return (
-        <a
-          href={appHref}
-          className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#6c5ce7] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#7b6df0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a] whitespace-nowrap shrink-0 ${className}`}
-        >
+        <a href={appHref} className={`${primaryBtnClass} ${className}`}>
           <ExternalLink className="h-4 w-4" aria-hidden="true" />
           <span>{copy.openApp}</span>
         </a>
@@ -134,9 +140,9 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           type="button"
           onClick={onLocate}
           disabled={isLocating}
-          className={`inline-flex min-h-[44px] items-center gap-2 rounded-[8px] bg-[#6c5ce7] px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#7b6df0] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a] whitespace-nowrap shrink-0 cursor-pointer ${className}`}
+          className={`${primaryBtnClass} disabled:opacity-60 ${className}`}
         >
-          <LocateFixed className={`h-4 w-4 ${isLocating ? 'animate-spin' : ''}`} aria-hidden="true" />
+          <LocateFixed className="h-4 w-4" aria-hidden="true" />
           <span>{isLocating ? 'Ubicando...' : 'Mi ubicación'}</span>
         </button>
       );
@@ -145,27 +151,22 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
     return null;
   }
 
-  // Header variant inside /app when not installed
   if (variant === 'header' && !isInstallable && !isIOS && !isAndroid && onLocate) {
     return (
       <button
         type="button"
         onClick={onLocate}
         disabled={isLocating}
-        className={`inline-flex min-h-[44px] items-center gap-2 rounded-[8px] bg-[#6c5ce7] px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#7b6df0] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a] whitespace-nowrap shrink-0 cursor-pointer ${className}`}
+        className={`${primaryBtnClass} disabled:opacity-60 ${className}`}
       >
-        <LocateFixed className={`h-4 w-4 ${isLocating ? 'animate-spin' : ''}`} aria-hidden="true" />
+        <LocateFixed className="h-4 w-4" aria-hidden="true" />
         <span>{isLocating ? 'Ubicando...' : 'Mi ubicación'}</span>
       </button>
     );
   }
 
   const buttonLabel =
-    variant === 'landing'
-      ? copy.download
-      : isIOS
-        ? copy.installIOS
-        : copy.installApp;
+    variant === 'landing' ? copy.download : isIOS ? copy.installIOS : copy.installApp;
 
   const ButtonIcon = isIOS && variant === 'header' ? Share : Download;
 
@@ -174,7 +175,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       <button
         type="button"
         onClick={handleInstallAction}
-        className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#6c5ce7] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#7b6df0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a] whitespace-nowrap shrink-0 cursor-pointer ${className}`}
+        className={`${primaryBtnClass} ${className}`}
       >
         <ButtonIcon className="h-4 w-4" aria-hidden="true" />
         <span>{buttonLabel}</span>
@@ -182,26 +183,29 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 
       {guideMode && (
         <div
-          className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4"
+          className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4 animate-panel-fade"
           role="dialog"
           aria-modal="true"
           aria-labelledby="pwa-guide-title"
           onClick={() => setGuideMode(null)}
         >
           <div
-            className="w-full sm:max-w-md rounded-t-[16px] sm:rounded-[8px] border border-[#333333] bg-[#161616] p-6 shadow-2xl"
+            className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl border border-[#2a2a2a] bg-[#161616] p-6 shadow-[0_8px_24px_rgba(0,0,0,0.5)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-2.5">
                 {guideMode === 'android' ? (
-                  <MoreVertical className="h-5 w-5 text-[#6c5ce7] shrink-0" aria-hidden="true" />
+                  <MoreVertical className={`h-5 w-5 shrink-0 ${accentIconColor}`} aria-hidden="true" />
                 ) : guideMode === 'ios' ? (
-                  <Share className="h-5 w-5 text-[#6c5ce7] shrink-0" aria-hidden="true" />
+                  <Share className={`h-5 w-5 shrink-0 ${accentIconColor}`} aria-hidden="true" />
                 ) : (
-                  <Smartphone className="h-5 w-5 text-[#6c5ce7] shrink-0" aria-hidden="true" />
+                  <Smartphone className={`h-5 w-5 shrink-0 ${accentIconColor}`} aria-hidden="true" />
                 )}
-                <h2 id="pwa-guide-title" className="text-lg font-semibold text-[#f5f5f5]">
+                <h2
+                  id="pwa-guide-title"
+                  className="text-lg font-extrabold tracking-[-0.02em] text-[#f5f5f5]"
+                >
                   {guideMode === 'android'
                     ? copy.androidTitle
                     : guideMode === 'ios'
@@ -213,7 +217,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 type="button"
                 onClick={() => setGuideMode(null)}
                 aria-label={copy.close}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] text-[#a0a0a0] transition-colors hover:bg-[#2a2a2a] hover:text-[#f5f5f5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7] cursor-pointer"
+                className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#a0a0a0] transition-colors duration-150 hover:bg-[#242424] hover:text-[#f5f5f5] focus-visible:outline-none focus-visible:ring-2 ${focusRingClass} cursor-pointer`}
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -221,7 +225,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 
             {guideMode === 'desktop' && qrMatrix ? (
               <div className="mt-5 flex flex-col items-center text-center">
-                <div className="rounded-[8px] border border-[#333333] bg-white p-3">
+                <div className="rounded-2xl border border-[#2a2a2a] bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.3)]">
                   <svg
                     width={196}
                     height={196}
@@ -251,20 +255,17 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                     )}
                   </svg>
                 </div>
-                <p className="mt-4 text-sm font-medium text-[#f5f5f5]">{copy.desktopHint}</p>
-                <p className="mt-1 text-xs text-[#a0a0a0]">{copy.desktopSub}</p>
+                <p className="mt-4 text-sm font-semibold text-[#f5f5f5]">{copy.desktopHint}</p>
+                <p className="mt-1 text-xs leading-relaxed text-[#a0a0a0]">{copy.desktopSub}</p>
                 <div className="mt-5 flex w-full flex-col sm:flex-row gap-2.5">
-                  <a
-                    href={appHref}
-                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[8px] bg-[#6c5ce7] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#7b6df0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7]"
-                  >
+                  <a href={appHref} className={`${primaryBtnClass} flex-1`}>
                     <ExternalLink className="h-4 w-4" aria-hidden="true" />
                     <span>{copy.openApp}</span>
                   </a>
                   <button
                     type="button"
                     onClick={() => setGuideMode(null)}
-                    className="min-h-[44px] rounded-[8px] border border-[#333333] bg-[#0a0a0a] px-4 py-2 text-sm font-medium text-[#f5f5f5] transition-colors hover:bg-[#2a2a2a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7] cursor-pointer"
+                    className={`min-h-[44px] rounded-xl border border-[#2a2a2a] bg-transparent px-4 py-2 text-sm font-semibold text-[#f5f5f5] transition-colors duration-150 hover:bg-[#222222] focus-visible:outline-none focus-visible:ring-2 ${focusRingClass} cursor-pointer`}
                   >
                     {copy.close}
                   </button>
@@ -272,11 +273,11 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               </div>
             ) : (
               <>
-                <ol className="mt-4 space-y-3 rounded-[8px] border border-[#333333] bg-[#0a0a0a] p-4 text-sm leading-relaxed text-[#a0a0a0]">
+                <ol className="mt-4 space-y-3 rounded-xl border border-[#2a2a2a] bg-[#0a0a0a] p-4 text-sm leading-[1.7] text-[#a0a0a0]">
                   {(guideMode === 'android' ? copy.androidSteps : copy.iosSteps).map(
                     (step, index) => (
                       <li key={step} className="flex gap-2.5">
-                        <span className="font-semibold text-[#6c5ce7] tabular-nums">
+                        <span className={`font-semibold tabular-nums ${accentIconColor}`}>
                           {index + 1}.
                         </span>
                         <span className="text-[#f5f5f5]">{step}</span>
@@ -287,7 +288,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 <button
                   type="button"
                   onClick={() => setGuideMode(null)}
-                  className="mt-5 w-full min-h-[44px] rounded-[8px] bg-[#6c5ce7] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#7b6df0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7] cursor-pointer"
+                  className={`${primaryBtnClass} mt-5 w-full`}
                 >
                   {copy.understood}
                 </button>
