@@ -164,69 +164,74 @@ export default function App() {
   return (
     <div className="flex min-h-dvh flex-col bg-[#0a0a0a] text-[#f5f5f5] lg:h-dvh lg:overflow-hidden">
       {/* Three-Zone Top Bar */}
-      <header className="sticky top-0 z-[500] flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[#333333] bg-[#0a0a0a]/95 px-4 backdrop-blur-md lg:gap-8 lg:px-6">
-        {/* Zone 1: Brand Wordmark + Isotype */}
-        <a
-          href="/"
-          className="inline-flex items-center gap-2 text-lg font-semibold tracking-tight text-[#f5f5f5] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7] rounded-[4px]"
-        >
-          <CafeMasterMark className="h-7 w-7 shrink-0" />
-          <span>CafeMaster</span>
-        </a>
+      <header className="sticky top-0 z-[500] shrink-0 border-b border-[#333333] bg-[#0a0a0a]/95 backdrop-blur-md pt-[env(safe-area-inset-top)]">
+        <div className="flex h-14 items-center justify-between gap-4 px-4 lg:gap-8 lg:px-6">
+          {/* Zone 1: Brand Wordmark + Isotype */}
+          <a
+            href="/app"
+            className="inline-flex items-center gap-2 text-lg font-semibold tracking-tight text-[#f5f5f5] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7] rounded-[4px]"
+          >
+            <CafeMasterMark className="h-7 w-7 shrink-0" />
+            <span>CafeMaster</span>
+          </a>
 
-        {/* Zone 2: Clean Text Navigation */}
-        <nav
-          className="hidden md:flex items-center gap-6 text-sm font-medium"
-          aria-label="Navegación principal"
-        >
-          <button
-            type="button"
-            onClick={() => setActiveTab('all')}
-            className={`min-h-[40px] border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7] ${
-              activeTab === 'all'
-                ? 'border-[#6c5ce7] text-[#f5f5f5]'
-                : 'border-transparent text-[#a0a0a0] hover:text-[#f5f5f5]'
-            }`}
+          {/* Zone 2: Clean Text Navigation */}
+          <nav
+            className="hidden md:flex items-center gap-6 text-sm font-medium"
+            aria-label="Navegación principal"
           >
-            Explorar
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('specialty')}
-            className={`min-h-[40px] border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7] ${
-              activeTab === 'specialty'
-                ? 'border-[#6c5ce7] text-[#f5f5f5]'
-                : 'border-transparent text-[#a0a0a0] hover:text-[#f5f5f5]'
-            }`}
-          >
-            Especialidad
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('favorites')}
-            className={`min-h-[40px] border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7] ${
-              activeTab === 'favorites'
-                ? 'border-[#6c5ce7] text-[#f5f5f5]'
-                : 'border-transparent text-[#a0a0a0] hover:text-[#f5f5f5]'
-            }`}
-          >
-            Favoritos ({favorites.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowApiGuide(true)}
-            className="min-h-[40px] border-b-2 border-transparent text-[#a0a0a0] transition-colors hover:text-[#f5f5f5] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7]"
-          >
-            Guía API
-          </button>
-        </nav>
+            <button
+              type="button"
+              onClick={() => setActiveTab('all')}
+              className={`min-h-[40px] border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7] ${
+                activeTab === 'all'
+                  ? 'border-[#6c5ce7] text-[#f5f5f5]'
+                  : 'border-transparent text-[#a0a0a0] hover:text-[#f5f5f5]'
+              }`}
+            >
+              Explorar
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('specialty')}
+              className={`min-h-[40px] border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7] ${
+                activeTab === 'specialty'
+                  ? 'border-[#6c5ce7] text-[#f5f5f5]'
+                  : 'border-transparent text-[#a0a0a0] hover:text-[#f5f5f5]'
+              }`}
+            >
+              Especialidad
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('favorites')}
+              className={`min-h-[40px] border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7] ${
+                activeTab === 'favorites'
+                  ? 'border-[#6c5ce7] text-[#f5f5f5]'
+                  : 'border-transparent text-[#a0a0a0] hover:text-[#f5f5f5]'
+              }`}
+            >
+              Favoritos ({favorites.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowApiGuide(true)}
+              className="min-h-[40px] border-b-2 border-transparent text-[#a0a0a0] transition-colors hover:text-[#f5f5f5] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c5ce7]"
+            >
+              Guía API
+            </button>
+          </nav>
 
-        {/* Zone 3: Primary Action */}
-        <div className="flex items-center shrink-0">
-          <PWAInstallButton
-            onLocate={requestUserLocation}
-            isLocating={geoStatus === 'locating'}
-          />
+          {/* Zone 3: Primary Action */}
+          <div className="flex items-center shrink-0">
+            <PWAInstallButton
+              variant="header"
+              locale="es"
+              appHref="/app"
+              onLocate={requestUserLocation}
+              isLocating={geoStatus === 'locating'}
+            />
+          </div>
         </div>
       </header>
 

@@ -21,15 +21,16 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
         ],
         manifest: {
-          id: '/',
+          id: '/app',
           name: 'CafeMaster',
           short_name: 'CafeMaster',
+          lang: 'ca',
           description:
-            'Una PWA que encuentra las mejores cafeterías alrededor tuyo, funciona sin conexión y luce un estilo sofisticado en morado y negro.',
-          start_url: '/',
+            "Troba les millors cafeteries d'especialitat a prop teu, funciona sense connexió i llueix un estil en morat i negre.",
+          start_url: '/app',
           scope: '/',
           display: 'standalone',
-          orientation: 'portrait',
+          orientation: 'any',
           background_color: '#0a0a0a',
           theme_color: '#6c5ce7',
           icons: [
@@ -55,6 +56,9 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: ['**/aistudio/**'],
+          navigateFallback: 'app.html',
+          navigateFallbackAllowlist: [/^\/app/],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/([a-c]\.)?tile\.openstreetmap\.org\/.*/i,
@@ -161,6 +165,14 @@ export default defineConfig(() => {
       dedupe: ['react', 'react-dom'],
       alias: {
         '@': path.resolve(__dirname, '.'),
+      },
+    },
+    build: {
+      rollupOptions: {
+        input: {
+          main: path.resolve(__dirname, 'index.html'),
+          app: path.resolve(__dirname, 'app.html'),
+        },
       },
     },
     server: {

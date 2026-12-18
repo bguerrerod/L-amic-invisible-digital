@@ -1,60 +1,82 @@
-import {useEffect, useState} from 'react';
+import {useCallback, useEffect, useState} from 'react';
+import {
+  clearCapturedInstallPrompt,
+  detectPlatform,
+  getCapturedInstallPrompt,
+  markAppInstalled,
+  type BeforeInstallPromptEvent,
+  type PlatformInfo,
+} from '../pwa/installCore';
 
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{outcome: 'accepted' | 'dismissed'; platform: string}>;
-}
+export type InstallOutcome = 'accepted' | 'dismissed' | 'unavailable';
 
 export function usePWAInstall() {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(() =>
+    getCapturedInstallPrompt(),
+  );
+  const [platform, setPlatform] = useState<PlatformInfo>(() => detectPlatform());
 
   useEffect(() => {
-    const isStandalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as unknown as {standalone?: boolean}).standalone === true;
-    setIsInstalled(isStandalone);
-
-    const userAgent = window.navigator.userAgent.toLowerCase();
-    const isIOSDevice = /iphone|ipad|ipod/.test(userAgent);
-    setIsIOS(isIOSDevice);
+    const syncPlatform = () => setPlatform(detectPlatform());
+    const syncPrompt = () => setDeferredPrompt(getCapturedInstallPrompt());
 
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
+      window.__cafemasterPrompt = e as BeforeInstallPromptEvent;
       setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
 
     const handleAppInstalled = () => {
-      setIsInstalled(true);
+      markAppInstalled();
       setDeferredPrompt(null);
+      syncPlatform();
     };
 
+    const mediaQuery = window.matchMedia('(display-mode: standalone)');
+    const handleMediaChange = () => syncPlatform();
+
+    syncPlatform();
+    syncPrompt();
+
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('cafemaster:prompt-ready', syncPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
+    window.addEventListener('cafemaster:app-installed', handleAppInstalled);
+    mediaQuery.addEventListener('change', handleMediaChange);
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('cafemaster:prompt-ready', syncPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
+      window.removeEventListener('cafemaster:app-installed', handleAppInstalled);
+      mediaQuery.removeEventListener('change', handleMediaChange);
     };
   }, []);
 
-  const install = async () => {
-    if (!deferredPrompt) return false;
-    await deferredPrompt.prompt();
-    const {outcome} = await deferredPrompt.userChoice;
+  const install = useCallback(async (): Promise<InstallOutcome> => {
+    const promptEvent = deferredPrompt ?? getCapturedInstallPrompt();
+    if (!promptEvent) return 'unavailable';
+
+    await promptEvent.prompt();
+    const {outcome} = await promptEvent.userChoice;
+    clearCapturedInstallPrompt();
+    setDeferredPrompt(null);
+
     if (outcome === 'accepted') {
-      setIsInstalled(true);
-      setDeferredPrompt(null);
-      return true;
+      markAppInstalled();
+      setPlatform(detectPlatform());
+      return 'accepted';
     }
-    return false;
-  };
+
+    return 'dismissed';
+  }, [deferredPrompt]);
 
   return {
     isInstallable: Boolean(deferredPrompt),
-    isInstalled,
-    isIOS,
+    isInstalled: platform.isStandalone,
+    isIOS: platform.isIOS,
+    isAndroid: platform.isAndroid,
+    isDesktop: platform.isDesktop,
     install,
   };
 }

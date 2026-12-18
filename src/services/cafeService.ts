@@ -289,6 +289,87 @@ async function fetchDirectOverpass(
   };
 }
 
+interface NominatimResponseItem {
+  place_id: number;
+  osm_type?: string;
+  osm_id?: number;
+  lat: string;
+  lon: string;
+  name?: string;
+  display_name?: string;
+  type?: string;
+}
+
+async function fetchDirectNominatim(
+  lat: number,
+  lng: number,
+  radius: number,
+): Promise<CafesApiResponse> {
+  const dLat = radius / 111320;
+  const dLng = radius / (111320 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
+  const viewbox = `${(lng - dLng).toFixed(5)},${(lat + dLat).toFixed(5)},${(lng + dLng).toFixed(
+    5,
+  )},${(lat - dLat).toFixed(5)}`;
+
+  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=cafe&limit=15&bounded=1&viewbox=${viewbox}`;
+  const res = await fetch(url, {
+    headers: {Accept: 'application/json'},
+  });
+  if (!res.ok) {
+    throw new Error(`Nominatim HTTP ${res.status}`);
+  }
+  const items = (await res.json()) as NominatimResponseItem[];
+  const cafes: Cafe[] = [];
+  const seen = new Set<string>();
+
+  for (const item of items) {
+    const elLat = Number(item.lat);
+    const elLng = Number(item.lon);
+    if (!Number.isFinite(elLat) || !Number.isFinite(elLng)) continue;
+    const name =
+      item.name?.trim() || item.display_name?.split(',')[0]?.trim() || 'Cafetería local';
+    const key = `${name.toLowerCase()}-${elLat.toFixed(4)}-${elLng.toFixed(4)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const parts = (item.display_name ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const addressParts =
+      parts[0]?.toLowerCase() === name.toLowerCase() ? parts.slice(1, 4) : parts.slice(0, 3);
+    const address = addressParts.join(', ') || `${elLat.toFixed(4)}, ${elLng.toFixed(4)}`;
+
+    const haystack = `${name} ${item.display_name ?? ''}`.toLowerCase();
+    const isSpecialty =
+      haystack.includes('specialty') ||
+      haystack.includes('artisan') ||
+      haystack.includes('roastery') ||
+      haystack.includes('third wave');
+
+    cafes.push({
+      id: `osm-${item.osm_type ?? 'node'}-${item.osm_id ?? item.place_id}`,
+      name,
+      lat: elLat,
+      lng: elLng,
+      distance: haversineMeters(lat, lng, elLat, elLng),
+      address,
+      rating5: null,
+      price: null,
+      isHighPrice: false,
+      isSpecialty,
+      categories: ['Cafe'],
+      tips: [],
+      source: 'overpass',
+    });
+  }
+
+  return {
+    source: 'overpass',
+    cafes: cafes.sort((a, b) => a.distance - b.distance).slice(0, 8),
+  };
+}
+
 export interface FetchCafesResult {
   cafes: Cafe[];
   source: 'foursquare' | 'overpass';
@@ -310,28 +391,42 @@ export async function fetchNearbyCafes(
     };
   }
 
-  try {
-    const url = `/api/cafes?lat=${encodeURIComponent(coords.lat)}&lng=${encodeURIComponent(
-      coords.lng,
-    )}&radius=${encodeURIComponent(radius)}`;
-    const res = await fetch(url, {headers: {Accept: 'application/json'}});
-    if (!res.ok) {
-      throw new Error(`API HTTP ${res.status}`);
+  // In static production builds (e.g. Vercel dist/), avoid calling /api/cafes which has no serverless route
+  if (import.meta.env.DEV) {
+    try {
+      const url = `/api/cafes?lat=${encodeURIComponent(coords.lat)}&lng=${encodeURIComponent(
+        coords.lng,
+      )}&radius=${encodeURIComponent(radius)}`;
+      const res = await fetch(url, {headers: {Accept: 'application/json'}});
+      if (res.ok) {
+        const data = (await res.json()) as CafesApiResponse;
+        saveCachedCafes(coords, radius, data);
+        return {
+          cafes: data.cafes,
+          source: data.source,
+          fromOfflineCache: false,
+          fallbackReason: data.fallbackReason,
+        };
+      }
+    } catch {
+      // Fall through to direct Overpass client fetch
     }
-    const data = (await res.json()) as CafesApiResponse;
-    saveCachedCafes(coords, radius, data);
+  }
+
+  try {
+    const direct = await fetchDirectOverpass(coords.lat, coords.lng, radius);
+    saveCachedCafes(coords, radius, direct);
     return {
-      cafes: data.cafes,
-      source: data.source,
+      cafes: direct.cafes,
+      source: 'overpass',
       fromOfflineCache: false,
-      fallbackReason: data.fallbackReason,
     };
   } catch {
     try {
-      const direct = await fetchDirectOverpass(coords.lat, coords.lng, radius);
-      saveCachedCafes(coords, radius, direct);
+      const nominatim = await fetchDirectNominatim(coords.lat, coords.lng, radius);
+      saveCachedCafes(coords, radius, nominatim);
       return {
-        cafes: direct.cafes,
+        cafes: nominatim.cafes,
         source: 'overpass',
         fromOfflineCache: false,
       };

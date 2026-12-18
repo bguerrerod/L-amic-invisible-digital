@@ -581,6 +581,9 @@ async function createServer() {
     const distPath = path.resolve(__dirname, 'dist');
     const staticRoot = fs.existsSync(path.join(distPath, 'index.html')) ? distPath : __dirname;
     app.use(express.static(staticRoot));
+    app.get(['/app', '/app/*'], (_req, res) => {
+      res.sendFile(path.join(staticRoot, 'app.html'));
+    });
     app.get('*', (_req, res) => {
       res.sendFile(path.join(staticRoot, 'index.html'));
     });
@@ -588,9 +591,34 @@ async function createServer() {
     const {createServer: createViteServer} = await import('vite');
     const vite = await createViteServer({
       server: {middlewareMode: true},
-      appType: 'spa',
+      appType: 'custom',
     });
+
     app.use(vite.middlewares);
+
+    app.get(['/app', '/app/*'], async (req, res, next) => {
+      try {
+        const templatePath = path.resolve(__dirname, 'app.html');
+        const rawHtml = fs.readFileSync(templatePath, 'utf-8');
+        const html = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+        res.status(200).set({'Content-Type': 'text/html'}).end(html);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        next(err);
+      }
+    });
+
+    app.get('*', async (req, res, next) => {
+      try {
+        const templatePath = path.resolve(__dirname, 'index.html');
+        const rawHtml = fs.readFileSync(templatePath, 'utf-8');
+        const html = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+        res.status(200).set({'Content-Type': 'text/html'}).end(html);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        next(err);
+      }
+    });
   }
 
   app.listen(PORT, '0.0.0.0', () => {
