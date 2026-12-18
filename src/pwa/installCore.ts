@@ -59,6 +59,8 @@ export function getCapturedInstallPrompt(): BeforeInstallPromptEvent | null {
 export function clearCapturedInstallPrompt(): void {
   if (typeof window !== 'undefined') {
     window.__cafemasterPrompt = null;
+    const btn = document.getElementById('cafemaster-install-btn');
+    if (btn) btn.style.display = 'none';
   }
 }
 
@@ -66,5 +68,7 @@ export function markAppInstalled(): void {
   if (typeof window !== 'undefined') {
     window.__cafemasterPrompt = null;
     window.__cafemasterInstalled = true;
+    const btn = document.getElementById('cafemaster-install-btn');
+    if (btn) btn.style.display = 'none';
   }
 }
